@@ -53,8 +53,8 @@
             padding: 12px 16px;
             border-radius: 16px;
             font-size: 1rem;
-            line-height: 1.5;
-            word-break: break-all;
+            line-height: 1.6;
+            word-break: break-word;
         }
         .message.bot {
             background: white;
@@ -80,10 +80,22 @@
             color: #d0e1fd;
         }
         .input-area {
-            padding: 16px;
+            padding: 12px 16px;
             background: white;
             border-top: 1px solid #e0e0e0;
             display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .input-row {
+            display: flex;
+            width: 100%;
+            gap: 8px;
+        }
+        .action-row {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
             gap: 8px;
         }
         input, select {
@@ -93,6 +105,7 @@
             border-radius: 8px;
             font-size: 1rem;
             outline: none;
+            min-width: 0;
         }
         input:focus, select:focus {
             border-color: #1a73e8;
@@ -101,11 +114,12 @@
             background-color: #1a73e8;
             color: white;
             border: none;
-            padding: 0 20px;
+            padding: 10px 16px;
             border-radius: 8px;
-            font-size: 1rem;
+            font-size: 0.95rem;
             font-weight: bold;
             cursor: pointer;
+            white-space: nowrap;
         }
         button:hover {
             background-color: #1557b0;
@@ -114,11 +128,19 @@
             background-color: #ffffff;
             color: #1a73e8;
             border: 1px solid #1a73e8;
-            padding: 0 12px;
-            white-space: nowrap;
+            padding: 8px 12px;
         }
         .back-btn:hover {
             background-color: #e8f0fe;
+        }
+        .skip-btn {
+            background-color: #f1f3f4;
+            color: #444;
+            border: 1px solid #dadce0;
+            padding: 8px 14px;
+        }
+        .skip-btn:hover {
+            background-color: #e8eaed;
         }
         .progress-wrap {
             padding: 10px 16px 6px;
@@ -175,8 +197,13 @@
     <div class="chat-box" id="chatBox"></div>
 
     <div class="input-area" id="inputArea">
-        <input type="text" id="userInput" placeholder="ここに こたえを 入力してください..." autofocus>
-        <button id="sendBtn" onclick="handleSend()">送信</button>
+        <div class="input-row">
+            <input type="text" id="userInput" placeholder="ここに こたえを 入力してください..." autofocus>
+            <button id="sendBtn" onclick="handleSend()">送信</button>
+        </div>
+        <div class="action-row">
+            <button type="button" class="skip-btn" onclick="handleSkip()">わからないので スキップ</button>
+        </div>
     </div>
 </div>
 
@@ -209,10 +236,39 @@
         { key: "cardNo", label: "いま 持っている <ruby>在留<rt>ざいりゅう</rt></ruby>カードの <ruby>番号<rt>ばんごう</rt></ruby>を 教えて ください。<br><small>れい: AB12345678CD</small>" },
         { key: "desiredPeriod", label: "<ruby>希望<rt>きぼう</rt></ruby>する <ruby>在留期間<rt>ざいりゅうきかん</rt></ruby>（これから 卒業までの期間）を えらんで ください。", type: "select", options: ["2年", "1年"] },
         
-        // 3. 過去の経歴・家族
-        { key: "criminalRecord", label: "これまでに 犯罪（はんざい）を したことは ありますか？<br><small>「なし」または「ある（理由もかく）」を書いてください</small>" },
-        { key: "hasFamilyInJapan", label: "<ruby>日本<rt>にほん</rt></ruby>に <ruby>家族<rt>かぞく</rt></ruby>は いますか？", type: "select", options: ["いいえ（いない）", "はい（いる）"] },
-        { key: "familyDetails", label: "日本に 家族がいる場合、その人の【続柄（関係）・名前・生年月日・国籍・学校または仕事先・在留カード番号】を 教えて ください。<br><small>※いない場合は「なし」と入力してください</small>" },
+        // 3. 過去の経歴・在日家族
+        { key: "criminalRecord", label: "これまでに <ruby>犯罪<rt>はんざい</rt></ruby>を したことは ありますか？<br><small>「なし」または「ある（理由もかく）」を書いてください</small>" },
+        { key: "hasFamilyInJapan", label: "<ruby>日本<rt>にほん</rt></ruby>に <ruby>家族<rt>かぞく</rt></ruby>（<ruby>親族<rt>しんぞく</rt></ruby>）は いますか？", type: "select", options: ["いいえ（いない）", "はい（いる）"] },
+        {
+            key: "familyRelation",
+            condition: (data) => data.hasFamilyInJapan === "はい（いる）",
+            label: "日本にいる <ruby>家族<rt>かぞく</rt></ruby>の <ruby>続柄<rt>つづきがら</rt></ruby>（あなたとの 関係）を 教えて ください。<br><small>れい: 父、母、兄、姉、いとこ など</small>"
+        },
+        {
+            key: "familyName",
+            condition: (data) => data.hasFamilyInJapan === "はい（いる）",
+            label: "日本にいる <ruby>家族<rt>かぞく</rt></ruby>の <ruby>氏名<rt>しめい</rt></ruby>（名前）を 教えて ください。<br><small>れい: TANAKA HANAKO / 田中 花子</small>"
+        },
+        {
+            key: "familyBirthDate",
+            condition: (data) => data.hasFamilyInJapan === "はい（いる）",
+            label: "日本にいる <ruby>家族<rt>かぞく</rt></ruby>の <ruby>生年月日<rt>せいねんがっぴ</rt></ruby>を 教えて ください。<br><small>れい: 1975年5月10日</small>"
+        },
+        {
+            key: "familyNationality",
+            condition: (data) => data.hasFamilyInJapan === "はい（いる）",
+            label: "日本にいる <ruby>家族<rt>かぞく</rt></ruby>の <ruby>国籍<rt>こくせき</rt></ruby>を 教えて ください。<br><small>れい: ベトナム、日本 など</small>"
+        },
+        {
+            key: "familyWorkplaceOrSchool",
+            condition: (data) => data.hasFamilyInJapan === "はい（いる）",
+            label: "日本にいる <ruby>家族<rt>かぞく</rt></ruby>の <ruby>勤務先<rt>きんむさき</rt></ruby>（働く場所）または <ruby>通学先<rt>つうがくさき</rt></ruby>（学校）の <ruby>名称<rt>めいしょう</rt></ruby>（名前）を 教えて ください。<br><small>れい: ○○株式会社、△△日本語学校 など</small>"
+        },
+        {
+            key: "familyCardNo",
+            condition: (data) => data.hasFamilyInJapan === "はい（いる）",
+            label: "日本にいる <ruby>家族<rt>かぞく</rt></ruby>の <ruby>在留<rt>ざいりゅう</rt></ruby>カード <ruby>番号<rt>ばんごう</rt></ruby>を 教えて ください。<br><small>れい: CD12345678EF（日本の国籍の場合は「日本国籍」）</small>"
+        },
         
         // 4. 学歴・日本語能力
         { key: "schoolYearsHome", label: "<ruby>母国<rt>ぼこく</rt></ruby>での <ruby>通学年数<rt>つうがくねんすう</rt></ruby>（小学校から合計で何年間 学校に通いましたか？）<br><small>れい: 12年、16年 など</small>" },
@@ -250,16 +306,24 @@
 
     let currentStep = 0;
     let formData = {};
+    let stepHistory = []; // 実際に通った質問インデックスの履歴（戻る操作用）
+
+    // 現在の回答状況に応じた有効な質問リストを返す
+    function getActiveQuestions() {
+        return questions.filter(q => typeof q.condition !== "function" || q.condition(formData));
+    }
 
     // データの読み込み（一時保存の復元）
     window.onload = function() {
         const savedData = localStorage.getItem('visa_form_data');
         const savedStep = localStorage.getItem('visa_form_step');
+        const savedHistory = localStorage.getItem('visa_form_history');
         
         if (savedData && savedStep) {
             if (confirm("前回のつづきから はじめますか？")) {
                 formData = JSON.parse(savedData);
                 currentStep = parseInt(savedStep, 10);
+                stepHistory = savedHistory ? JSON.parse(savedHistory) : [];
             }
         }
         showCurrentQuestion();
@@ -285,23 +349,42 @@
 
     // 残りの質問数を表示する
     function updateProgress() {
-        const total = questions.length;
-        const answered = Math.min(currentStep, total);
-        const remain = total - answered;
+        const activeQuestions = getActiveQuestions();
+        const total = activeQuestions.length;
+        const currentActiveIndex = activeQuestions.findIndex(q => q.key === questions[currentStep]?.key);
+        const answered = currentStep >= questions.length
+            ? total
+            : Math.max(0, currentActiveIndex);
+        const remain = Math.max(0, total - answered);
 
-        if (answered < total) {
-            document.getElementById('progressCount').innerText = (answered + 1) + " / " + total + " もんめ";
+        if (currentStep < questions.length && currentActiveIndex !== -1) {
+            document.getElementById('progressCount').innerText = (currentActiveIndex + 1) + " / " + total + " もんめ";
         } else {
             document.getElementById('progressCount').innerText = total + " / " + total + " おわり";
         }
         document.getElementById('progressRemain').innerText = remain;
-        document.getElementById('progressFill').style.width = (answered / total * 100) + "%";
+        document.getElementById('progressFill').style.width = (total > 0 ? (answered / total * 100) : 0) + "%";
+    }
+
+    // 現在のステップから、条件を満たす次の質問ステップへ進める
+    function advanceToValidStep() {
+        while (currentStep < questions.length) {
+            const q = questions[currentStep];
+            if (typeof q.condition === "function" && !q.condition(formData)) {
+                // 条件を満たさない質問は自動スキップ
+                formData[q.key] = "対象外（スキップ）";
+                currentStep++;
+            } else {
+                break;
+            }
+        }
     }
 
     let isBusy = false; // つぎの質問を出すまでの間は ボタンを 受け付けない
 
     function showCurrentQuestion() {
         isBusy = false;
+        advanceToValidStep();
         updateProgress();
         if (currentStep < questions.length) {
             appendMessage(questions[currentStep].label, 'bot', currentStep);
@@ -315,27 +398,42 @@
     function setupInputType(prevValue) {
         const inputArea = document.getElementById('inputArea');
         const q = questions[currentStep];
-        const backBtn = currentStep > 0
+        const backBtn = stepHistory.length > 0
             ? `<button type="button" class="back-btn" onclick="goBack()">← もどる</button>`
-            : "";
+            : `<span></span>`;
+        const skipBtn = `<button type="button" class="skip-btn" onclick="handleSkip()">わからないので スキップ</button>`;
 
         if (q.type === 'select') {
             inputArea.innerHTML = `
-                ${backBtn}
-                <select id="userSelect">
-                    ${q.options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
-                </select>
-                <button onclick="handleSelectSend()">つぎへ</button>
+                <div class="input-row">
+                    <select id="userSelect">
+                        ${q.options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                    </select>
+                    <button onclick="handleSelectSend()">つぎへ</button>
+                </div>
+                <div class="action-row">
+                    ${backBtn}
+                    ${skipBtn}
+                </div>
             `;
-            if (prevValue !== undefined) document.getElementById('userSelect').value = prevValue;
+            if (prevValue !== undefined && prevValue !== "未回答（スキップ）") {
+                document.getElementById('userSelect').value = prevValue;
+            }
         } else {
             inputArea.innerHTML = `
-                ${backBtn}
-                <input type="text" id="userInput" placeholder="ここに こたえを 入力..." autofocus onkeypress="if(event.key==='Enter')handleSend()">
-                <button onclick="handleSend()">送信</button>
+                <div class="input-row">
+                    <input type="text" id="userInput" placeholder="ここに こたえを 入力..." autofocus onkeypress="if(event.key==='Enter')handleSend()">
+                    <button onclick="handleSend()">送信</button>
+                </div>
+                <div class="action-row">
+                    ${backBtn}
+                    ${skipBtn}
+                </div>
             `;
             const input = document.getElementById('userInput');
-            if (prevValue !== undefined) input.value = prevValue;
+            if (prevValue !== undefined && prevValue !== "未回答（スキップ）") {
+                input.value = prevValue;
+            }
             input.focus();
         }
     }
@@ -362,10 +460,18 @@
         saveAnswer(val);
     }
 
+    function handleSkip() {
+        if (isBusy || currentStep >= questions.length) return;
+        const skipLabel = "未回答（スキップ）";
+        appendMessage(escapeHtml(skipLabel), 'user', currentStep);
+        saveAnswer(skipLabel);
+    }
+
     function saveAnswer(val) {
         isBusy = true;
         const q = questions[currentStep];
         formData[q.key] = val;
+        stepHistory.push(currentStep);
         currentStep++;
 
         saveProgress();
@@ -378,14 +484,15 @@
     function saveProgress() {
         localStorage.setItem('visa_form_data', JSON.stringify(formData));
         localStorage.setItem('visa_form_step', currentStep);
+        localStorage.setItem('visa_form_history', JSON.stringify(stepHistory));
     }
 
     // 1つまえの質問に もどる
     function goBack() {
-        if (isBusy || currentStep <= 0) return;
-        const target = currentStep - 1;
+        if (isBusy || stepHistory.length === 0) return;
+        const target = stepHistory.pop();
 
-        // いまの質問と、まえの質問への こたえを 画面から消す
+        // 戻った先以降に表示されたメッセージを画面から消す
         document.querySelectorAll('#chatBox .message').forEach(function(el) {
             if (el.dataset.step === undefined) return;
             const step = parseInt(el.dataset.step, 10);
@@ -432,7 +539,7 @@
             let summary = "<div style='background:white; padding:10px; border-radius:8px; border:1px solid #ccc; font-size:0.85rem; max-height:200px; overflow-y:auto;'>";
             summary += "<strong>【送信した内容の確認】</strong><br>";
             for (let key in formData) {
-                summary += `- ${key}: ${formData[key]}<br>`;
+                summary += `- ${escapeHtml(key)}: ${escapeHtml(formData[key])}<br>`;
             }
             summary += "</div>";
             appendMessage(summary, 'bot');
@@ -440,6 +547,7 @@
             // 送信完了したら一時保存データを削除する
             localStorage.removeItem('visa_form_data');
             localStorage.removeItem('visa_form_step');
+            localStorage.removeItem('visa_form_history');
         })
         .catch(error => {
             console.error("Error:", error);
@@ -451,5 +559,4 @@
 
 </body>
 </html>
-
 
