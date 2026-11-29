@@ -282,7 +282,23 @@
         // 5. 生活費・経費支弁
         { key: "livingExpenseSelf", label: "1か月の <ruby>生活費<rt>せいかつひ</rt></ruby>（自分で 支払う お金）は いくらですか？<br><small>れい: 80,000円</small>" },
         { key: "livingExpenseSupport", label: "1か月の <ruby>生活費<rt>せいかつひ</rt></ruby>（仕送り：母国や家族から もらう お金）は いくらですか？<br><small>れい: 50,000円（ない場合は 0円）</small>" },
-        { key: "moneyBrought", label: "まえの ビザを もらってから、<ruby>母国<rt>ぼこく</rt></ruby>から 持ってきた お金は いくらですか？<br><small>れい: 300,000円（ない場合は 0円）</small>" },
+        { key: "moneyBrought", label: "まえの ビザを もらってから、<ruby>母国<rt>ぼこく</rt></ruby>から 持ってきた お金（携行金額）は いくらですか？<br><small>れい: 300,000円（ない場合は 0円）</small>" },
+        {
+            key: "moneyBroughtDate",
+            condition: (data) => {
+                const val = (data.moneyBrought || "").trim();
+                return val !== "" && val !== "0" && val !== "0円" && val !== "なし";
+            },
+            label: "その お金は、いつ 日本に 持ってきましたか？<br><small>れい: 2024年3月12日、2025/4/8 など</small>"
+        },
+        {
+            key: "moneyBroughtPerson",
+            condition: (data) => {
+                const val = (data.moneyBrought || "").trim();
+                return val !== "" && val !== "0" && val !== "0円" && val !== "なし";
+            },
+            label: "その お金を 持ってきた人物（本人または家族など）は だれですか？<br><small>れい: 本人、父 など</small>"
+        },
         { key: "moneySent", label: "まえの ビザを もらってから、<ruby>母国<rt>ぼこく</rt></ruby>から 送ってもらった お金は いくらですか？<br><small>れい: 500,000円（ない場合は 0円）</small>" },
         
         // 6. 経費支弁者（お金を出してくれる人）
